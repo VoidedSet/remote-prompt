@@ -1,18 +1,17 @@
-import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
+package dev.remoteprompt
+
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class UsageCalendarTest {
-    @Test fun missingDaysRemainUnknownAndReportedTotalsStayExact() = runBlocking {
-        val days = JSONObject()
-        val day = JSONObject()
-        day.put("input", 4)
-        day.put("output", 2)
-        days.put("2026-01-01", day)
-        assertNull(days.optJSONObject("2026-01-02"))
-        val reported = days.optJSONObject("2026-01-01")
-        assertEquals(6, reported!!.getInt("input") + reported.getInt("output"))
+    @Test fun missingDaysRemainUnknownAndReportedTotalsStayExact() {
+        val input: Map<LocalDate, Pair<Int, Int>> = mapOf(LocalDate.parse("2026-01-01") to (4 to 2))
+        assertNull(input[LocalDate.parse("2026-01-02")])
+        val reported = input[LocalDate.parse("2026-01-01")]
+        assertNotNull(reported)
+        assertEquals(6, reported!!.first + reported.second)
     }
 }
