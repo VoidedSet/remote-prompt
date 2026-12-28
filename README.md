@@ -1,6 +1,6 @@
 # Remote Prompt
 
-Windows-first launcher for an Android companion to local coding agents. **Current milestone: local launcher only.** No mobile app, network bridge, or APK yet.
+Windows-first launcher for an Android companion to local coding agents. **Current milestone: local launcher and loopback-only Claude bridge.** No phone pairing, mobile app, or APK yet.
 
 ## Try the launcher
 
@@ -18,6 +18,20 @@ D:\Projects\claude-code-remote\remote-prompt.cmd
 ```
 
 `claude` launches your installed `proxyllm claude`. `agy` and `codex` launch the corresponding installed Windows executables. The launcher inherits the current directory and environment, then hosts the agent in a new pseudoconsole. It does not attach to an already-running session, run a general shell, or publish the session on the network. Terminal resizing and full keyboard/mouse compatibility have not been verified.
+
+## Try the local Claude bridge
+
+This is a **separate, tool-free Claude session**, not a mirror of the terminal launcher. It binds only to `127.0.0.1`, keeps recent events in memory, and does not expose shell access. Do not forward this prototype to the internet or a tailnet. Stop it with Ctrl+C. Run from this repo in PowerShell:
+
+```powershell
+$env:REMOTE_PROMPT_TOKEN = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+.\.venv\Scripts\python.exe local_bridge.py
+```
+
+Use the same token in a separate local client as `Authorization: Bearer <token>`:
+
+- `POST /prompt` with `Content-Type: application/json` and body `{"id":"<UUID>","text":"Hello"}`. One turn can run at a time. Retrying the same ID and text within this session does not send another prompt.
+- `GET /events?after=0` returns visible text chunks and state. Pass the returned `cursor` as `after` on the next poll; start from the returned snapshot if `gap` is true. A bridge restart starts a new session and invalidates the old cursor and retry history.
 
 ## Checks
 
