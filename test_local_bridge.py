@@ -63,7 +63,6 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual([e["kind"] for e in data["events"]], ["text", "complete"])
         self.assertEqual(self.request("GET", "/api/events?session=s1&after=invalid")[0], 400)
         for _ in range(2005): self.session.emit("text", "bounded")
-        # Assert replay boundaries at the store layer; large feed replies are tested elsewhere.
         snapshot = self.store.events_after("s1", 0)
         self.assertTrue(snapshot["gap"])
         self.assertLessEqual(len(snapshot["events"]), 512)

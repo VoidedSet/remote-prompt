@@ -23,11 +23,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.result.contract.ActivityResultContractsimport androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import android.content.Intent
 import android.speech.RecognizerIntent
-import android.view.WindowManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -55,10 +54,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class SessionInfo(val id: String, val agent: String, val state: String, val workspace: String)
+internal data class SessionInfo(val id: String, val agent: String, val state: String, val workspace: String)
 private data class FeedEvent(val seq: Long, val kind: String, val text: String)
 
-private object CredentialVault {
+object CredentialVault {
     fun prefs(context: android.content.Context) = EncryptedSharedPreferences.create(
         context, "remote_prompt_secure",
         MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
@@ -118,6 +117,7 @@ private fun RemotePromptApp() {
     var cursor by remember { mutableLongStateOf(0L) }
     var draft by remember { mutableStateOf("") }
     val appScope = remember { kotlinx.coroutines.MainScope() }
+    DisposableEffect(Unit) { onDispose { appScope.cancel() } }
     var usage by remember { mutableStateOf(JSONObject()) }
     val client = remember(base, token) { if (base.isNotBlank() && token.isNotBlank()) runCatching { BridgeClient(base, token) }.getOrNull() else null }
     val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -186,8 +186,8 @@ private fun RemotePromptApp() {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ActionButton("🎙") { val intent = android.content.Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a draft; review it before sending"); speech.launch(intent) }
-                        ActionButton("Send") { val c=client;val s=selected;if(c!=null&&s!=null&&draft.isNotBlank())scopeLaunch(context){try{c.prompt(s.id,draft);draft=""}catch(e:Exception){status="Prompt failed · ${e.message}"}} }
-                        ActionButton("Stop") { val c=client;val s=selected;if(c!=null&&s!=null)scopeLaunch(context){runCatching{c.interrupt(s.id)}} }
+                        ActionButton("Send") { val c=client;val s=selected;if(c!=null&&s!=null&&draft.isNotBlank())appScope.launch{try{c.prompt(s.id,draft);draft=""}catch(e:Exception){status="Prompt failed · ${e.message}"}} }
+                        ActionButton("Stop") { val c=client;val s=selected;if(c!=null&&s!=null)appScope.launch{runCatching{c.interrupt(s.id)}} }
                         ActionButton("Share") { val text=events.joinToString("\n"){ "${it.kind}: ${it.text}" };if(text.isNotBlank()){val i=android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text);context.startActivity(android.content.Intent.createChooser(i,"Share session excerpt"))} }
                     }
                 }
@@ -228,7 +228,6 @@ private fun RemotePromptApp() {
         Text("Select any calendar square for daily totals. Days without reports remain unknown.",color=Muted,fontSize=11.sp)
     }
 }
-
 private fun scopeLaunch(context: android.content.Context, block: suspend () -> Unit) {
     kotlinx.coroutines.MainScope().launch { block() }
 }
