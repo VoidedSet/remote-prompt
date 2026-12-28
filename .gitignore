@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.sqlite*
+*.log
+*.jks
+*.keystore
+.gradle/
+**/build/
+local.properties
+.claude/
