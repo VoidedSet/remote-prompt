@@ -10,7 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -30,7 +30,7 @@ import android.speech.RecognizerIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.cancel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -54,8 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-internal data class SessionInfo(val id: String, val agent: String, val state: String, val workspace: String)
-private data class FeedEvent(val seq: Long, val kind: String, val text: String)
+internal data class FeedEvent(val seq: Long, val kind: String, val text: String)
 
 object CredentialVault {
     fun prefs(context: android.content.Context) = EncryptedSharedPreferences.create(
